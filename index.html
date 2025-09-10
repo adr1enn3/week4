@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weekly Workshops — CSS Animation</title>
+
+    <!--
+    a minimal CSS animation basics,
+    - HTML = the parts (ear, head, hair, eyes, nose, mouth)
+    - CSS = the shapes/layout (flexbox, borders, border-radius) + small motions
+    - includes simple animation demos (keyframes, hover transitions, click states)
+    - includes position: relative / absolute / fixed and z-index
+  -->
+
+    <style>
+
+      /* basic, readable defaults — edit if you want, but keep it simple */
+      :root {
+        --ink: #000;
+        --paper: #251f1f;
+        --line: #000000;
+        --bg: #000000;
+        --skin: #000000;
+        --lip: rgba(0, 34, 228, 0.993);
+        --iris: rgba(114, 92, 0, 0.841);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 24px;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica,
+          Arial, sans-serif;
+        line-height: 1.45;
+        color: var(--ink);
+        background: var(--paper);
+      }
+
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+      }
+
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+        letter-spacing: -0.01em;
+      }
+
+      header p {
+        margin: 0 0 16px;
+        color: #333;
+      }
+
+      .brief {
+        padding: 12px;
+        border: 1px solid var(--line);
+        margin: 16px 0 28px;
+        letter-spacing: center;
+      }
+
+      h1 {
+        margin: 12px 0 6px;
+        font-size: 28px;
+      }
+      h2 {
+        margin: 16px 0 6px;
+        font-size: 18px;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      small {
+        color: #444;
+      }
+
+      hr {
+        border: 0;
+        border-top: 4px solid var(--line);
+        margin: 18px 0;
+      }
+
+      /* ===== center the artwork ===== */
+      .stage {
+        min-height: 70vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ===== row that holds ear — head — ear ===== */
+      .head-row {
+        display: flex; /* puts children in a row */
+        align-items: center; /* vertical centering */
+        gap: 16px; /* space between ear/head/ear */
+      }
+
+      /* ===== the head (big oval, a flex column for features) ===== */
+      .head {
+        width: 340px;
+        height: 400px;
+        background: var(--skin);
+        border: 1px solid var(--line);
+        border-radius: 25% 25% 75% 25%; /* rectangle → oval */
+        display: flex;
+        flex-direction: column; /* stack features vertically */
+        align-items: center;
+        gap: 12px;
+        padding-top: 110px; /* make room for hair band (since it will be absolute) */
+        position: relative; /* positioning reference for absolute children */
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.06) inset;
+      }
+
+      /* ===== ears (small ovals) ===== */
+      .ear {
+        width: 60px;
+        height: 80px;
+        background: var(--skin);
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        position: relative; /* so z-index works */
+        z-index: 3; /* draw ears above hair */
+      }
+
+      /* ===== hair band of curls (tiny circles) ===== */
+      .hair {
+        /* size + flex grid for curls */
+        width: 88%;
+        height: 90px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 6px;
+        padding-top: 6px;
+
+        /* positioning: sit on top edge of the head */
+        position: absolute; /* taken out of flow, pinned to .head */
+        top: 8px;
+        left: 6%;
+        right: 6%;
+        z-index: 2; /* hair sits above head fill, below ears */
+      }
+
+      .curl {
+        position: relative;
+        top: -50px;
+        width: 50px;
+        height: 50px;
+        border: 10px solid var(--ink);
+        border-top: none; /* hide the top edge */
+        border-bottom-left-radius: 999px;
+        border-bottom-right-radius: 999px;
+        background: transparent;
+
+        /* basic sway: small up/down translation
+           nth-child staggers so it doesn’t move in a uniform block */
+        animation: sway 3.8s ease-in-out infinite;
+      }
+      .curl:nth-child(3n) {
+        animation-delay: 0.2s;
+      }
+      .curl:nth-child(4n) {
+        animation-delay: 0.5s;
+      }
+      .curl:nth-child(5n) {
+        animation-delay: 0.9s;
+      }
+      .curl:nth-child(7n + 2) {
+        animation-delay: 1.2s;
+      }
+
+      /* ===== eyes row; each eye is a pill; iris is a circle ===== */
+      .eyes {
+        width: 80%;
+        height: 70px;
+        display: flex;
+        justify-content: space-evenly; /* spread the two eyes */
+        align-items: center;
+      }
+
+      .eye {
+        width: 1000px;
+        height: 46px;
+        background: #d43c3c;
+        border: 1px solid var(--line);
+        border-radius: 999px; /* large radius → pill/oval */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden; /* hides iris when we move it */
+        /* blink: briefly compress the height; keeps it very readable */
+        animation: blink 6s ease-in-out infinite;
+      }
+
+      .iris {
+        width: 18px;
+        height: 18px;
+        background: var(--iris);
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        transition: transform 200ms ease; /* hover look demo */
+      }
+
+      /* look right when hovering the head; try changing to :active for click */
+      .head:hover .iris {
+        transform: translateX(18px);
+      }
+
+      /* ===== nose (only a bottom border in a rounded box) ===== */
+      .nose {
+        width: 80px;
+        height: 17px;
+        border-bottom: 2px dotted var(--line);
+        border-radius: 50%;
+      }
+
+      /* ===== mouth (half-circle) ===== */
+      .mouth {
+        width: 140px;
+        height: 70px;
+        border: 10px solid var(--lip);
+        border-top: none; /* hide the top edge */
+        border-bottom-left-radius: 999px;
+        border-bottom-right-radius: 999px;
+        background: transparent;
+
+        /* idle breathe: tiny scale in Y so it feels alive */
+        animation: breathe 4.8s ease-in-out infinite;
+        transform-origin: 50% 0%;
+        transition: transform 120ms ease; /* click-to-talk demo */
+        cursor: pointer;
+      }
+      .mouth:active {
+        transform: scaleY(1.12);
+      }
+
+   
+      /* ===== a fixed badge stuck to the viewport ===== */
+      .badge {
+        position: fixed; /* sticks to the window when scrolling */
+        top: 12px;
+        left: 12px;
+        background: var(--ink);
+        color: #fff;
+        padding: 6px 8px;
+        font-size: 12px;
+        border-radius: 4px;
+        z-index: 999; /* above the artwork */
+        letter-spacing: 0.03em;
+      }
+
+      /* ===== keyframes ===== */
+      @keyframes sway {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(6px);
+        }
+      }
+
+      @keyframes blink {
+        0%,
+        60px,
+        100% {
+          height: 46px;
+        }
+        95% {
+          height: 4px;
+        } /* fast close */
+      }
+
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scaleY(1);
+        }
+        50% {
+          transform: scaleY(1.04);
+        }
+      }
+
+      @keyframes bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-2px);
+        }
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.04);
+        }
+      }
+
+      /* optional gentle head nod (commented out on .head) */
+      @keyframes nod {
+        0%,
+        100% {
+          transform: rotate(0deg);
+        }
+        50% {
+          transform: rotate(0.6deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- fixed label (position: fixed demo) -->
+    <div class="badge">CSS Animation</div>
+
+    <div class="wrap">
+      <!-- =========================
+         WORKSHOP BRIEF
+       ========================= -->
+      <header>
+        <h1>Adrienne's vibe<br />for face building</h1>
+        <p>
+         
+        </p>
+      </header>
+
+      <section class="brief">
+        <p>
+        scoopty boop bop lalalalalalala oo yeahhhhhhh
+        </p>
+      </section>
+
+      <!-- ===== STAGE: the artwork ===== -->
+      <main class="stage">
+        <!-- Row that holds ear — head — ear -->
+        <div class="head-row">
+          <!-- Ear (hover to wiggle) -->
+          <div class="ear" aria-hidden="true"></div>
+
+          <!-- Head (features live inside) -->
+          <div
+            class="head"
+            role="img"
+            aria-label="A simple CSS face with basic animations"
+          >
+            <!-- Hair band (curls sway) -->
+            <div class="hair">
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+              <div class="curl"></div>
+            </div>
+
+            <!-- Eyes (blink; iris looks right on head hover) -->
+            <div class="eyes">
+              <div class="eye left"><div class="iris"></div></div>
+              <div class="eye right"><div class="iris"></div></div>
+            </div>
+
+            <!-- Nose -->
+            <div class="nose"></div>
+
+            <!-- Mouth (breathes; click to “talk”) -->
+            <div class="mouth" title="Click to talk"></div>
+
+            <!-- Absolute detail (tiny bob) -->
+            <div class="mole1" aria-hidden="true"></div>
+            <div class="mole2" aria-hidden="true"></div>
+          </div>
+
+          <!-- Ear (hover to wiggle) -->
+          <div class="ear" aria-hidden="true"></div>
+        </div>
+      </main>
+
+      <!-- =========================
+         ANIMATION EXERCISES (for tinkering)
+       ========================= -->
+      <section>
+        <h2>Animation Exercises</h2>
+        <p>Try these small changes and see what happens:</p>
+        <p>
+        ➔ Change a duration: <code>blink 6s</code> →
+          <code>blink 3s</code> (faster blink).
+        </p>
+        <p>
+        ➔ Change easing: <code>ease-in-out</code> → <code>linear</code> or
+          <code>steps(2)</code>.
+        </p>
+        <p>
+        ➔ Add a delay: <code>animation-delay: .4s</code> on one eye so blinks
+          never sync.
+        </p>
+        <p>
+        ➔ Change a distance:
+          <code>.head:hover .iris { transform: translateX(28px); }</code>.
+        </p>
+        <p>
+        ➔ Swap state: use <code>.head:active .iris</code> instead of
+          <code>:hover</code>.
+        </p>
+      </section>
+
+      <!-- =========================
+         PUBLISH CHECKLIST
+       ========================= -->
+      <section>
+        <h2>Publish Checklist</h2>
+        <p>1) Save this file as <code>index.html</code>.</p>
+        <p>
+          2) Create a new public repo on GitHub and upload
+          <code>index.html</code>.
+        </p>
+        <p>
+          3) Deploy to Netlify (drag-and-drop the folder or connect the repo).
+        </p>
+        <p>
+          4) If something doesn't show, check class names and stray typos. HTML
+          <code>class="head-row"</code> ↔ CSS <code>.head-row { ... }</code>.
+        </p>
+        <p>
+          5) Add more: eyebrows, freckles, glasses. Small boxes + borders + a
+          keyframe go a long way.
+        </p>
+      </section>
+    </div>
+  </body>
+</html>
